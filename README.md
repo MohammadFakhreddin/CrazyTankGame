@@ -11,10 +11,10 @@ A tank game built on the [MFA engine](https://github.com/MohammadFakhreddin/MFA_
 
 ## How to build
 
-Clone the repository with its submodules. If they are missing, CMake fetches them on the first configure.
+Clone the repository. The first configure fetches the engine submodule and the engine's own submodules that the game needs; `--recurse-submodules` also works, but it downloads libraries the game doesn't use, such as SDL2_mixer.
 
 ```bash
-git clone --recurse-submodules https://github.com/MohammadFakhreddin/CrazyTankGame.git
+git clone https://github.com/MohammadFakhreddin/CrazyTankGame.git
 cd CrazyTankGame
 ```
 
