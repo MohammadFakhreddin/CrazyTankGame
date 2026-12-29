@@ -1,13 +1,15 @@
 #include "CrazyTankGameApp.hpp"
+#include "utils/TextureUpload.hpp"
 
 #include "ImportTexture.hpp"
 #include "BedrockMath.hpp"
 #include "Layers.hpp"
 #include "Tank.hpp"
+#include "utils/WindowCallbacks.hpp"
 
 #include <omp.h>
 
-using namespace MFA;
+using namespace mfa;
 
 //------------------------------------------------------------------------------------------------------
 
@@ -16,9 +18,9 @@ CrazyTankGameApp::CrazyTankGameApp()
 	// TODO: Move to multiple functions
     MFA_LOG_DEBUG("Loading...");
     omp_set_num_threads(static_cast<int>(static_cast<float>(std::thread::hardware_concurrency()) * 0.8f));
-	MFA_LOG_INFO("Number of available workers are: %d", omp_get_max_threads());
+	MFA_LOG_INFO("Number of available workers are: {}", omp_get_max_threads());
 
-    path = Path::Instantiate();
+    path = Path::Init();
 
     LogicalDevice::InitParams params
 	{
@@ -29,12 +31,12 @@ CrazyTankGameApp::CrazyTankGameApp()
 		.applicationName = "CrazyTankGame"
 	};
 
-    device = LogicalDevice::Instantiate(params);
-	assert(device->IsValid() == true);
+    device = LogicalDevice::Init(params);
+	assert(LogicalDevice::IsValid() == true);
 
 	if (SDL_JoystickOpen(0) != nullptr) SDL_JoystickEventState(SDL_ENABLE);
 
-    device->SDL_EventSignal.Register([&](SDL_Event* event)->void
+    LogicalDevice::SDL_EventSignal.Register([&](SDL_Event* event)->void
 		{
 			OnSDL_Event(event);
 		}
@@ -49,30 +51,30 @@ CrazyTankGameApp::CrazyTankGameApp()
 		msaaResource
 	);
 
-	ui = std::make_shared<UI>(displayRenderPass);
+	ui = std::make_shared<UI>(displayRenderPass, UI::Params{.lightMode = false});
     ui->UpdateSignal.Register([this]()->void { DebugUI(Time::DeltaTimeSec()); });
 
-	device->ResizeEventSignal2.Register([this]()->void {
+	LogicalDevice::ResizeEventSignal2.Register([this]()->void {
 		OnResize();
 	});
 
-	defaultSampler = RB::CreateSampler(LogicalDevice::Instance->GetVkDevice(), {});
+	defaultSampler = RB::CreateSampler(LogicalDevice::GetVkDevice(), {});
 
 	cameraBuffer = RB::CreateHostVisibleUniformBuffer(
-		device->GetVkDevice(),
-		device->GetPhysicalDevice(),
+		LogicalDevice::GetVkDevice(),
+		LogicalDevice::GetPhysicalDevice(),
 		sizeof(ShadingPipeline::ViewProjection),
-		device->GetMaxFramePerFlight()
+		LogicalDevice::GetMaxFramePerFlight()
 	);
 
 	MFA_ASSERT(cameraBuffer != nullptr);
 	cameraBufferTracker = std::make_shared<HostVisibleBufferTracker>(cameraBuffer);
 
 	lightSourceBuffer = RB::CreateHostVisibleUniformBuffer(
-		device->GetVkDevice(),
-		device->GetPhysicalDevice(),
+		LogicalDevice::GetVkDevice(),
+		LogicalDevice::GetPhysicalDevice(),
 		sizeof(ShadingPipeline::LightSource),
-		device->GetMaxFramePerFlight()
+		LogicalDevice::GetMaxFramePerFlight()
 	);
 	MFA_ASSERT(lightSourceBuffer != nullptr);
 	
@@ -90,26 +92,20 @@ CrazyTankGameApp::CrazyTankGameApp()
     );
 
     {// Error texture
-		auto const* device = LogicalDevice::Instance;
 
 		auto const commandBuffer = RB::BeginSingleTimeCommand(
-			device->GetVkDevice(),
-			device->GetGraphicCommandPool()
+			LogicalDevice::GetVkDevice(),
+			*LogicalDevice::GetGraphicCommandPool()
 		);
 
 		auto const cpuTexture = Importer::ErrorTexture();
 
-		auto [gpuTexture, stagingBuffer] = RB::CreateTexture(
-			*cpuTexture,
-			LogicalDevice::Instance->GetVkDevice(),
-			LogicalDevice::Instance->GetPhysicalDevice(),
-			commandBuffer
-		);
+		auto [gpuTexture, stagingBuffer] = UploadTexture(*cpuTexture, commandBuffer);
 
 		RB::EndAndSubmitSingleTimeCommand(
-			device->GetVkDevice(),
-			device->GetGraphicCommandPool(),
-			device->GetGraphicQueue(),
+			LogicalDevice::GetVkDevice(),
+			*LogicalDevice::GetGraphicCommandPool(),
+			LogicalDevice::GetGraphicQueue(),
 			commandBuffer
 		);
 
@@ -130,7 +126,7 @@ CrazyTankGameApp::CrazyTankGameApp()
 
 	InitPathFinder();
 
-	auto const tankModel = Importer::GLTF_Model(Path::Instance->Get("models/enemy_tank.glb"));
+	std::shared_ptr<Asset::GLTF::Model> const tankModel = Importer::GLTF_Model(Path::Get("models/enemy_tank.glb"));
 
 	playerTankRenderer = std::make_unique<MeshRenderer>(
 		shadingPipeline,
@@ -150,9 +146,9 @@ CrazyTankGameApp::CrazyTankGameApp()
 
 	{
 		bulletParams = std::make_shared<Bullet::Params>();
-		bulletRenderer = std::make_unique<MFA::MeshRenderer>(
+		bulletRenderer = std::make_unique<mfa::MeshRenderer>(
 			shadingPipeline,
-			MFA::Importer::GLTF_Model(MFA::Path::Instance->Get("models/test/cube.glb")),
+			mfa::Importer::GLTF_Model(mfa::Path::Get("models/test/cube.glb")),
 			errorTexture,
 			true,
 			glm::vec4{ 0.0f, 0.25f, 0.0f, 1.0f }
@@ -164,7 +160,9 @@ CrazyTankGameApp::CrazyTankGameApp()
 	gameCamera = std::make_unique<FollowCamera>(playerTank->Transform(), cameraBufferTracker);
 
 	{// Debug camera
-		debugCamera = std::make_unique<MFA::ArcballCamera>(glm::vec3{}, -Math::ForwardVec3);
+		debugCamera = std::make_unique<mfa::ArcballCamera>(
+			WindowCallbacks::WindowExtent, WindowCallbacks::WindowHasFocus, glm::vec3{}, -Math::ForwardVec3
+		);
 		debugCamera->SetfovDeg(40.0f);
 		debugCamera->SetLocalPosition(glm::vec3{0.0f, 90.0f, 0.0f});
 		debugCamera->SetfarPlane(1000.0f);
@@ -248,10 +246,10 @@ void CrazyTankGameApp::Run()
 			}
 		}
 
-		device->Update();
+		LogicalDevice::Update();
 		Update(Time::DeltaTimeSec());
 
-		auto recordState = device->AcquireRecordState(swapChainResource->GetSwapChainImages().swapChain);
+		auto recordState = LogicalDevice::AcquireRecordState(swapChainResource->GetSwapChainImages().swapChain);
 		if (recordState.isValid == true)
 		{
 			Render(recordState);
@@ -262,7 +260,7 @@ void CrazyTankGameApp::Run()
 
 	time.reset();
 
-	device->DeviceWaitIdle();
+	LogicalDevice::DeviceWaitIdle();
 }
 
 //------------------------------------------------------------------------------------------------------
@@ -299,13 +297,13 @@ void CrazyTankGameApp::Update(float deltaTimeSec)
 
 void CrazyTankGameApp::Render(RT::CommandRecordState& recordState)
 {
-	device->BeginCommandBuffer(
+	LogicalDevice::BeginCommandBuffer(
 		recordState,
 		RT::CommandBufferType::Compute
 	);
-	device->EndCommandBuffer(recordState);
+	LogicalDevice::EndCommandBuffer(recordState);
 
-	device->BeginCommandBuffer(
+	LogicalDevice::BeginCommandBuffer(
 		recordState,
 		RT::CommandBufferType::Graphic
 	);
@@ -357,10 +355,10 @@ void CrazyTankGameApp::Render(RT::CommandRecordState& recordState)
 	ui->Render(recordState, Time::DeltaTimeSec());
 
 	displayRenderPass->End(recordState);
-	device->EndCommandBuffer(recordState);
+	LogicalDevice::EndCommandBuffer(recordState);
 
-	device->SubmitQueues(recordState);
-	device->Present(recordState, swapChainResource->GetSwapChainImages().swapChain);
+	LogicalDevice::SubmitQueues(recordState);
+	LogicalDevice::Present(recordState, swapChainResource->GetSwapChainImages().swapChain);
 }
 
 //------------------------------------------------------------------------------------------------------
@@ -488,7 +486,7 @@ void CrazyTankGameApp::OnSDL_Event(SDL_Event* event)
 				inputB = modifier > 0;
 			}
                         else if (event->key.keysym.sym == SDLK_F5) {
-                            shadingPipeline->reload();
+                            shadingPipeline->Reload();
                         }
 
 		}
@@ -546,7 +544,7 @@ void CrazyTankGameApp::PrepareInGameText()
 	params.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK;
 
 	fontSampler = RB::CreateSampler(
-		device->GetVkDevice(),
+		LogicalDevice::GetVkDevice(),
 		params
 	);
 	MFA_ASSERT(fontSampler != nullptr);
@@ -661,10 +659,12 @@ void CrazyTankGameApp::InitPathFinder()
 			#endif
 			}
 		}
+	#ifdef MFA_DEBUG
 		idMap += "\n";
+	#endif
 	}
 #ifdef MFA_DEBUG
-	MFA_LOG_INFO("Id map is\n%s", idMap.c_str());
+	MFA_LOG_INFO("Id map is\n{}", idMap);
 #endif
 
 	auto gridSize = rows * columns;

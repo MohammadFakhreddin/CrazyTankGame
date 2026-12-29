@@ -29,7 +29,7 @@ public:
     void Update(float deltaTimeSec);
 
 	[[nodiscard]]
-	MFA::Transform & Transform();
+	mfa::Transform & Transform();
 
 	[[nodiscard]]
 	bool IsAlive() const;
@@ -44,7 +44,7 @@ private:
 	Physics2D::EntityID _ownerId{};
 	float _noFriendlyFireRemainingTime = 0.0f;
 
-	MFA::Transform _transform {};
+	mfa::Transform _transform {};
 	Physics2D::EntityID _physicsId{};
 
 	bool _isAlive = true;

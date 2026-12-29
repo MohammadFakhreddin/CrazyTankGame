@@ -15,19 +15,19 @@ public:
     {
         float distanceToTarget = 25.0f;
         float moveSpeed = 4.0f;
-        MFA::Rotation rotation {glm::vec3{-145.0, 0.0, 0.0}};
+        mfa::Rotation rotation {glm::vec3{-145.0, 0.0, 0.0}};
         float farPlane = 100.0f;
         float nearPlane = 0.01f; 
     };
 
     explicit FollowCamera(
-        MFA::Transform & target, 
-        std::shared_ptr<MFA::HostVisibleBufferTracker> cameraBufferTracker
+        mfa::Transform & target, 
+        std::shared_ptr<mfa::HostVisibleBufferTracker> cameraBufferTracker
     );
 
     explicit FollowCamera(
-        MFA::Transform & target, 
-        std::shared_ptr<MFA::HostVisibleBufferTracker> cameraBufferTracker,
+        mfa::Transform & target, 
+        std::shared_ptr<mfa::HostVisibleBufferTracker> cameraBufferTracker,
         Params params
     );
 
@@ -43,9 +43,9 @@ private:
 
     void UpdatePosition(float deltaTime, bool resetPosition = false);
 
-    MFA::Transform & _target;
-    std::unique_ptr<MFA::ObserverCamera> _observerCamera{};
-    std::shared_ptr<MFA::HostVisibleBufferTracker> _cameraBufferTracker{};
+    mfa::Transform & _target;
+    std::unique_ptr<mfa::ObserverCamera> _observerCamera{};
+    std::shared_ptr<mfa::HostVisibleBufferTracker> _cameraBufferTracker{};
 
     Params _params{};
 

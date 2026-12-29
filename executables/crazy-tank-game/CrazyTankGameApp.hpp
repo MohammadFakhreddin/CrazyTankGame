@@ -28,7 +28,7 @@ class CrazyTankGameApp
 {
 public:
 
-    using ShadingPipeline = MFA::FlatShadingPipeline;
+    using ShadingPipeline = mfa::FlatShadingPipeline;
     
     explicit CrazyTankGameApp();
 
@@ -40,7 +40,7 @@ private:
 
     void Update(float deltaTimeSec);
 
-    void Render(MFA::RT::CommandRecordState& recordState);
+    void Render(mfa::RT::CommandRecordState& recordState);
 
     void DebugUI(float deltaTimeSec);
 
@@ -68,36 +68,36 @@ private:
 	static constexpr int PlayerSpawnCode = 3;
 
     // Render parameters
-	std::unique_ptr<MFA::Path> path{};
-	std::unique_ptr<MFA::LogicalDevice> device{};
-	std::shared_ptr<MFA::UI> ui{};
-    std::unique_ptr<MFA::Time> time{};
-	std::shared_ptr<MFA::SwapChainRenderResource> swapChainResource{};
-	std::shared_ptr<MFA::DepthRenderResource> depthResource{};
+	std::unique_ptr<mfa::Path> path{};
+	std::unique_ptr<mfa::LogicalDevice> device{};
+	std::shared_ptr<mfa::UI> ui{};
+    std::unique_ptr<mfa::Time> time{};
+	std::shared_ptr<mfa::SwapChainRenderResource> swapChainResource{};
+	std::shared_ptr<mfa::DepthRenderResource> depthResource{};
     // TODO: We might have to disable this
-	std::shared_ptr<MFA::MSSAA_RenderResource> msaaResource{};
-	std::shared_ptr<MFA::DisplayRenderPass> displayRenderPass{};
+	std::shared_ptr<mfa::MSSAA_RenderResource> msaaResource{};
+	std::shared_ptr<mfa::DisplayRenderPass> displayRenderPass{};
 
     // TODO: We can have a fixed camera and a debug camera
     std::unique_ptr<FollowCamera> gameCamera{};
-    std::unique_ptr<MFA::ArcballCamera> debugCamera{};
+    std::unique_ptr<mfa::ArcballCamera> debugCamera{};
 	
-    std::shared_ptr<MFA::RT::BufferGroup> cameraBuffer{};
-	std::shared_ptr<MFA::HostVisibleBufferTracker> cameraBufferTracker{};
+    std::shared_ptr<mfa::RT::BufferGroup> cameraBuffer{};
+	std::shared_ptr<mfa::HostVisibleBufferTracker> cameraBufferTracker{};
 
-    std::shared_ptr<MFA::RT::BufferGroup> lightSourceBuffer{};
-	std::shared_ptr<MFA::HostVisibleBufferTracker> lightSourceBufferTracker{};
+    std::shared_ptr<mfa::RT::BufferGroup> lightSourceBuffer{};
+	std::shared_ptr<mfa::HostVisibleBufferTracker> lightSourceBufferTracker{};
 
     std::shared_ptr<ShadingPipeline> shadingPipeline{};
 
-    std::shared_ptr<MFA::RT::SamplerGroup> defaultSampler{};
-    std::shared_ptr<MFA::RT::GpuTexture> errorTexture{};
+    std::shared_ptr<mfa::RT::SamplerGroup> defaultSampler{};
+    std::shared_ptr<mfa::RT::GpuTexture> errorTexture{};
 
-    std::shared_ptr<MFA::PointPipeline> pointPipeline{};
-    std::shared_ptr<MFA::PointRenderer> pointRenderer{};
+    std::shared_ptr<mfa::PointPipeline> pointPipeline{};
+    std::shared_ptr<mfa::PointRenderer> pointRenderer{};
 
-    std::shared_ptr<MFA::LinePipeline> linePipeline{};
-    std::shared_ptr<MFA::LineRenderer> lineRenderer{};
+    std::shared_ptr<mfa::LinePipeline> linePipeline{};
+    std::shared_ptr<mfa::LineRenderer> lineRenderer{};
 
     glm::vec2 inputAxis{};
     bool inputA{};
@@ -112,24 +112,24 @@ private:
 
     std::unique_ptr<Map> map{};
 
-    std::unique_ptr<MFA::MeshRenderer> playerTankRenderer{};
+    std::unique_ptr<mfa::MeshRenderer> playerTankRenderer{};
     std::shared_ptr<Tank::Params> playerTankParams{};
 	std::unique_ptr<Tank> playerTank{};
 
-    std::unique_ptr<MFA::MeshRenderer> enemyTankRenderer{};
+    std::unique_ptr<mfa::MeshRenderer> enemyTankRenderer{};
     std::shared_ptr<Tank::Params> enemyTankParams{};
 	std::vector<std::unique_ptr<Tank>> enemyTanks{};
 
     // TODO: Some kind of memory pool is needed
-    std::unique_ptr<MFA::MeshRenderer> bulletRenderer{};
+    std::unique_ptr<mfa::MeshRenderer> bulletRenderer{};
     std::shared_ptr<Bullet::Params> bulletParams{};
     std::vector<std::unique_ptr<Bullet>> bullets{};
 
     float passedTime = 0.0f;
 
-    std::unique_ptr<MFA::ConsolasFontRenderer> fontRenderer{};
-    std::shared_ptr<MFA::RT::SamplerGroup> fontSampler{};
-    std::unique_ptr<MFA::ConsolasFontRenderer::TextData> textData{};
+    std::unique_ptr<mfa::ConsolasFontRenderer> fontRenderer{};
+    std::shared_ptr<mfa::RT::SamplerGroup> fontSampler{};
+    std::unique_ptr<mfa::ConsolasFontRenderer::TextData> textData{};
 
     ShadingPipeline::LightSource lightSourceData{
         .dir = {0.0, -1.0, 0.0},

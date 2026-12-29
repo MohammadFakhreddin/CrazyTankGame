@@ -5,7 +5,7 @@
 #include "Time.hpp"
 #include "utils/MeshInstance.hpp"
 
-using namespace MFA;
+using namespace mfa;
 
 //==================================================================
 
@@ -13,7 +13,7 @@ Tank::Tank(
 	MeshRenderer const & meshRenderer, 
 	std::shared_ptr<Params> params
 )
-	: _meshInstance(std::make_unique<MFA::MeshInstance>(meshRenderer))
+	: _meshInstance(std::make_unique<mfa::MeshInstance>(meshRenderer))
 	, _params(std::move(params))
 {
 

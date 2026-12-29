@@ -20,7 +20,7 @@ public:
 	};
 
 	explicit Tank(
-		MFA::MeshRenderer const & meshRenderer,
+		mfa::MeshRenderer const & meshRenderer,
 		std::shared_ptr<Params> params
 	);
 
@@ -34,21 +34,21 @@ public:
 	std::unique_ptr<Bullet> Shoot(std::shared_ptr<Bullet::Params> params);
 
 	[[nodiscard]]
-	MFA::MeshInstance * MeshInstance() const;
+	mfa::MeshInstance * MeshInstance() const;
 
 	[[nodiscard]]
-	MFA::Transform & Transform();
+	mfa::Transform & Transform();
 
 	[[nodiscard]]
 	bool IsAlive() const;
 
 private:
 
-	std::unique_ptr<MFA::MeshInstance> _meshInstance{};
-	MFA::Transform * _transform = nullptr;
+	std::unique_ptr<mfa::MeshInstance> _meshInstance{};
+	mfa::Transform * _transform = nullptr;
 	std::shared_ptr<Params> _params{};
 	Physics2D::EntityID _physicsId{};
-	MFA::Transform * _shootTransform = nullptr;
+	mfa::Transform * _shootTransform = nullptr;
 
 	float _shootCooldownEndTime = -1000.0f;
 

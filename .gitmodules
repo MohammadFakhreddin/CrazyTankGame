@@ -1,16 +1,4 @@
-[submodule "submodules/SDL2"]
-	path = submodules/SDL2
-	url = https://github.com/libsdl-org/SDL.git
-	branch = SDL2
-[submodule "submodules/Vulkan-Headers"]
-	path = submodules/Vulkan-Headers
-	url = https://github.com/KhronosGroup/Vulkan-Headers.git
-	branch = sdk-1.3.261
-[submodule "submodules/Vulkan-Loader"]
-	path = submodules/Vulkan-Loader
-	url = https://github.com/KhronosGroup/Vulkan-Loader.git
-	branch = sdk-1.3.261
-[submodule "submodules/SDL2_mixer"]
-	path = submodules/SDL2_mixer
-	url = https://github.com/libsdl-org/SDL_mixer.git
-	branch = SDL2
+[submodule "engine"]
+	path = engine
+	url = https://github.com/MohammadFakhreddin/MFA_EngineTemplate.git
+	branch = unified-engine

@@ -1,27 +1,24 @@
-########################################
-
-set(EXECUTABLE "CrazyTankGame")
-
-set(EXECUTABLE_RESOURCES)
-
-list(
-    APPEND EXECUTABLE_RESOURCES 
-    "${CMAKE_CURRENT_SOURCE_DIR}/CrazyTankGameMain.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CrazyTankGameApp.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CrazyTankGameApp.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Map.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Map.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Layers.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Tank.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Tank.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Bullet.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Bullet.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/FollowCamera.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/FollowCamera.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/PathFinder.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/PathFinder.cpp"
+add_executable(CrazyTankGame
+    CrazyTankGameMain.cpp
+    CrazyTankGameApp.hpp
+    CrazyTankGameApp.cpp
+    Map.hpp
+    Map.cpp
+    Layers.hpp
+    Tank.hpp
+    Tank.cpp
+    Bullet.hpp
+    Bullet.cpp
+    FollowCamera.hpp
+    FollowCamera.cpp
+    PathFinder.hpp
+    PathFinder.cpp
+    # The game's own 2D physics (Register/MoveAABB/Raycast API); not the engine's mfa::physics2d.
+    physics_2d/AABB2D.hpp
+    physics_2d/AABB2D.cpp
+    physics_2d/Physics2D.hpp
+    physics_2d/Physics2D.cpp
 )
-
-add_executable(${EXECUTABLE} ${EXECUTABLE_RESOURCES})
-
-########################################
+set_target_properties(CrazyTankGame PROPERTIES FOLDER "game")
+target_include_directories(CrazyTankGame PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/physics_2d")
+target_link_libraries(CrazyTankGame PRIVATE CrazyTankCommon mfa::render OpenMP::OpenMP_CXX)

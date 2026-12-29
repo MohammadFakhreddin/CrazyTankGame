@@ -1,4 +1,5 @@
 #include "BedrockLog.hpp"
+#include "utils/TextureUpload.hpp"
 #include "BedrockPath.hpp"
 #include "LogicalDevice.hpp"
 #include "pipeline/LinePipeline.hpp"
@@ -13,6 +14,7 @@
 #include "ImportTexture.hpp"
 #include "ImportGLTF.hpp"
 #include "camera/ObserverCamera.hpp"
+#include "utils/WindowCallbacks.hpp"
 #include "utils/PointRenderer.hpp"
 #include "utils/MeshRenderer.hpp"
 #include "utils/LineRenderer.hpp"
@@ -21,7 +23,7 @@
 #include <glm/glm.hpp>
 
 
-using namespace MFA;
+using namespace mfa;
 
 // Thin wrapper around a variable
 template <typename T>
@@ -60,7 +62,7 @@ glm::vec4 backgroundColor {
 
 void UI_Loop(VarTracker<glm::vec3> &lightDir)
 {
-	auto ui = MFA::UI::Instance;
+	auto ui = mfa::UI::Instance;
 
 	ui->BeginWindow("Settings");
 	ImGui::Checkbox("Display wireframe", &displayWireframe);
@@ -79,26 +81,20 @@ void UI_Loop(VarTracker<glm::vec3> &lightDir)
 
 std::shared_ptr<RT::GpuTexture> CreateErrorTexture()
 {
-	auto const* device = LogicalDevice::Instance;
 
 	auto const commandBuffer = RB::BeginSingleTimeCommand(
-		device->GetVkDevice(),
-		device->GetGraphicCommandPool()
+		LogicalDevice::GetVkDevice(),
+		*LogicalDevice::GetGraphicCommandPool()
 	);
 
 	auto const cpuTexture = Importer::ErrorTexture();
 
-	auto [gpuTexture, stagingBuffer] = RB::CreateTexture(
-		*cpuTexture,
-		LogicalDevice::Instance->GetVkDevice(),
-		LogicalDevice::Instance->GetPhysicalDevice(),
-		commandBuffer
-	);
+	auto [gpuTexture, stagingBuffer] = UploadTexture(*cpuTexture, commandBuffer);
 
 	RB::EndAndSubmitSingleTimeCommand(
-		device->GetVkDevice(),
-		device->GetGraphicCommandPool(),
-		device->GetGraphicQueue(),
+		LogicalDevice::GetVkDevice(),
+		*LogicalDevice::GetGraphicCommandPool(),
+		LogicalDevice::GetGraphicQueue(),
 		commandBuffer
 	);
 
@@ -116,7 +112,7 @@ int main()
 	//omp_set_num_threads(threadCount);
 	//MFA_LOG_INFO("Thread count is %d", omp_get_max_threads());
 
-	auto path = Path::Instantiate();
+	auto path = Path::Init();
 	
 	LogicalDevice::InitParams params
 	{
@@ -127,8 +123,8 @@ int main()
 		.applicationName = "Mesh-Viewer-App"
 	};
 
-	auto const device = LogicalDevice::Instantiate(params);
-	assert(device->IsValid() == true);
+	auto const device = LogicalDevice::Init(params);
+	assert(LogicalDevice::IsValid() == true);
 
 	{
 
@@ -141,34 +137,34 @@ int main()
 			msaaResource
 		);
 
-		auto const ui = std::make_shared<UI>(displayRenderPass);
+		auto const ui = std::make_shared<UI>(displayRenderPass, UI::Params{.lightMode = false});
 
 		auto cameraBuffer = RB::CreateHostVisibleUniformBuffer(
-			device->GetVkDevice(),
-			device->GetPhysicalDevice(),
+			LogicalDevice::GetVkDevice(),
+			LogicalDevice::GetPhysicalDevice(),
 			sizeof(glm::mat4),
-			device->GetMaxFramePerFlight()
+			LogicalDevice::GetMaxFramePerFlight()
 		);
 
-		ArcballCamera camera{};
+		ArcballCamera camera{WindowCallbacks::WindowExtent, WindowCallbacks::WindowHasFocus};
 		camera.SetLocalPosition({ 0.0f, -1.0f, 15.0f });
 
 		auto cameraBufferTracker = std::make_shared<HostVisibleBufferTracker>(cameraBuffer, Alias{ camera.ViewProjection() });
 
-		device->ResizeEventSignal2.Register([&cameraBufferTracker, &camera]()->void {
+		LogicalDevice::ResizeEventSignal2.Register([&cameraBufferTracker, &camera]()->void {
 			cameraBufferTracker->SetData(Alias{ camera.ViewProjection() });
 		});
 
         VarTracker<glm::vec3> lightDir({1.0f, 1.0f, 1.0f});
                 auto lightDirBuffer = RB::CreateHostVisibleUniformBuffer(
-                    device->GetVkDevice(),
-                    device->GetPhysicalDevice(),
+                    LogicalDevice::GetVkDevice(),
+                    LogicalDevice::GetPhysicalDevice(),
                     sizeof(glm::mat4),
-                    device->GetMaxFramePerFlight()
+                    LogicalDevice::GetMaxFramePerFlight()
                 );
                 auto lightDirBufferTracker = std::make_shared<HostVisibleBufferTracker>(lightDirBuffer, Alias { lightDir.data });
 
-		auto defaultSampler = RB::CreateSampler(LogicalDevice::Instance->GetVkDevice(), {});
+		auto defaultSampler = RB::CreateSampler(LogicalDevice::GetVkDevice(), {});
 
 		auto const shadingPipeline1 = std::make_shared<FlatShadingPipeline>(
 			displayRenderPass,
@@ -214,7 +210,7 @@ int main()
 
 		auto errorTexture = CreateErrorTexture();
 
-		auto subMarineModel = Importer::GLTF_Model(Path::Instance->Get("models/submarine/scene.gltf"));
+		std::shared_ptr<Asset::GLTF::Model> const subMarineModel = Importer::GLTF_Model(Path::Get("models/submarine/scene.gltf"));
 
 		auto submarineRenderer = std::make_shared<MeshRenderer>(
 			shadingPipeline1,
@@ -231,9 +227,9 @@ int main()
 		glm::mat4 submarineModelMat{};
 		{
 			auto const scale = glm::scale(glm::identity<glm::mat4>(), { 0.02f, 0.02f, 0.02f });
-			 auto const rotation1 = glm::angleAxis(glm::radians(180.0f), MFA::Math::UpVec3);
-			 auto const rotation2 = glm::angleAxis(glm::radians(90.0f), MFA::Math::RightVec3);
-			// auto const rotation3 = glm::angleAxis(glm::radians(0.0f), MFA::Math::UpVec3);
+			 auto const rotation1 = glm::angleAxis(glm::radians(180.0f), mfa::Math::UpVec3);
+			 auto const rotation2 = glm::angleAxis(glm::radians(90.0f), mfa::Math::RightVec3);
+			// auto const rotation3 = glm::angleAxis(glm::radians(0.0f), mfa::Math::UpVec3);
 			submarineModelMat = /*glm::toMat4(rotation3) * ) */ glm::toMat4(rotation1) * glm::toMat4(rotation2) * scale;
 		}
 		
@@ -259,7 +255,7 @@ int main()
 				}
 			}
 
-			device->Update();
+			LogicalDevice::Update();
 
 			camera.Update(deltaTimeSec);
 			if (camera.IsDirty())
@@ -274,16 +270,16 @@ int main()
 
 			ui->Update();
 
-			auto recordState = device->AcquireRecordState(swapChainResource->GetSwapChainImages().swapChain);
+			auto recordState = LogicalDevice::AcquireRecordState(swapChainResource->GetSwapChainImages().swapChain);
 			if (recordState.isValid == true)
 			{
-				device->BeginCommandBuffer(
+				LogicalDevice::BeginCommandBuffer(
 					recordState,
 					RT::CommandBufferType::Compute
 				);
-				device->EndCommandBuffer(recordState);
+				LogicalDevice::EndCommandBuffer(recordState);
 
-				device->BeginCommandBuffer(
+				LogicalDevice::BeginCommandBuffer(
 					recordState,
 					RT::CommandBufferType::Graphic
 				);
@@ -305,10 +301,10 @@ int main()
 				ui->Render(recordState, deltaTimeSec);
 
 				displayRenderPass->End(recordState);
-				device->EndCommandBuffer(recordState);
+				LogicalDevice::EndCommandBuffer(recordState);
 
-				device->SubmitQueues(recordState);
-				device->Present(recordState, swapChainResource->GetSwapChainImages().swapChain);
+				LogicalDevice::SubmitQueues(recordState);
+				LogicalDevice::Present(recordState, swapChainResource->GetSwapChainImages().swapChain);
 			}
 
 			deltaTimeMs = SDL_GetTicks() - startTime;
@@ -322,7 +318,7 @@ int main()
 			startTime = SDL_GetTicks();
 		}
 
-		device->DeviceWaitIdle();
+		LogicalDevice::DeviceWaitIdle();
 	}
 
 	MFA_LOG_DEBUG("Cleanup is complete");

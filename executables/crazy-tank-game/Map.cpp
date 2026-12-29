@@ -8,7 +8,7 @@
 #include <map>
 #include <queue>
 
-using namespace MFA;
+using namespace mfa;
 
 //-----------------------------------------------------------------------
 
@@ -22,7 +22,7 @@ Map::Map(
     std::shared_ptr<RT::GpuTexture> errorTexture
 ) : _rows(rows), _columns(columns), _walls(walls)
 {
-    auto cubeCpuModel = Importer::GLTF_Model(Path::Instance->Get("models/test/cube.glb"));
+    std::shared_ptr<Asset::GLTF::Model> const cubeCpuModel = Importer::GLTF_Model(Path::Get("models/test/cube.glb"));
     _groundRenderer = std::make_unique<MeshRenderer>(
         pipeline, 
         cubeCpuModel, 

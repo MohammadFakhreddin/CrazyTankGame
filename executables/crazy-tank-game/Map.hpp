@@ -16,11 +16,11 @@ public:
         int rows, 
         int columns, 
         std::vector<int> const& walls,                          // For now walls are either 1 or zero
-        std::shared_ptr<MFA::FlatShadingPipeline> pipeline,
-        std::shared_ptr<MFA::RT::GpuTexture> errorTexture
+        std::shared_ptr<mfa::FlatShadingPipeline> pipeline,
+        std::shared_ptr<mfa::RT::GpuTexture> errorTexture
     );
      
-    void Render(MFA::RT::CommandRecordState& recordState);
+    void Render(mfa::RT::CommandRecordState& recordState);
 
     [[nodiscard]]
     std::vector<int> const & GetWalls();
@@ -46,10 +46,10 @@ private:
     float _startX;
     float _startY;
 
-    std::unique_ptr<MFA::MeshRenderer> _groundRenderer{};
-    std::unique_ptr<MFA::MeshRenderer> _wallRenderer{};
+    std::unique_ptr<mfa::MeshRenderer> _groundRenderer{};
+    std::unique_ptr<mfa::MeshRenderer> _wallRenderer{};
 
-	std::unique_ptr<MFA::MeshInstance> _groundInstance{};
-    std::vector<std::unique_ptr<MFA::MeshInstance>> _wallInstances{};
+	std::unique_ptr<mfa::MeshInstance> _groundInstance{};
+    std::vector<std::unique_ptr<mfa::MeshInstance>> _wallInstances{};
 
 };

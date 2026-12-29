@@ -4,7 +4,7 @@
 #include "Layers.hpp"
 #include "utils/MeshInstance.hpp"
 
-using namespace MFA;
+using namespace mfa;
 
 //=============================================================================
 
@@ -139,7 +139,7 @@ void Bullet::Update(float deltaTimeSec)
 
 //=============================================================================
 
-MFA::Transform & Bullet::Transform()
+mfa::Transform & Bullet::Transform()
 {
     return _transform;
 }

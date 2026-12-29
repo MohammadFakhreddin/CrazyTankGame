@@ -2,16 +2,17 @@
 
 #include "BedrockAssert.hpp"
 #include "BedrockMath.hpp"
+#include "utils/WindowCallbacks.hpp"
 
 #include <imgui.h>
 
-using namespace MFA;
+using namespace mfa;
 
 //---------------------------------------------------------------------
 
 FollowCamera::FollowCamera(
-    MFA::Transform & target, 
-    std::shared_ptr<MFA::HostVisibleBufferTracker> cameraBufferTracker
+    mfa::Transform & target, 
+    std::shared_ptr<mfa::HostVisibleBufferTracker> cameraBufferTracker
 )
     : FollowCamera(target, cameraBufferTracker, Params{})
 {}
@@ -27,7 +28,7 @@ FollowCamera::FollowCamera(
     , _cameraBufferTracker(std::move(cameraBufferTracker))
     , _params(std::move(params))
 {
-    _observerCamera = std::make_unique<ObserverCamera>();
+    _observerCamera = std::make_unique<ObserverCamera>(WindowCallbacks::WindowExtent, WindowCallbacks::WindowHasFocus);
     _observerCamera->SetfovDeg(40.0f);
     _observerCamera->SetLocalRotation(_params.rotation);
     _observerCamera->SetfarPlane(params.farPlane);
@@ -46,7 +47,7 @@ void FollowCamera::Update(float deltaTime)
     UpdatePosition(deltaTime, false);
     if (_observerCamera->IsDirty() == true)
     {
-        _cameraBufferTracker->SetData(MFA::Alias{_observerCamera->ViewProjection()});
+        _cameraBufferTracker->SetData(mfa::Alias{_observerCamera->ViewProjection()});
     }
 }
 
@@ -64,7 +65,7 @@ void FollowCamera::DebugUI()
 void FollowCamera::NotifyEnabled()
 {
     UpdatePosition(0.0f, true);
-    _cameraBufferTracker->SetData(MFA::Alias{_observerCamera->ViewProjection()});
+    _cameraBufferTracker->SetData(mfa::Alias{_observerCamera->ViewProjection()});
 }
 
 //---------------------------------------------------------------------
